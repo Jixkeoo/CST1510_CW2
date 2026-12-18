@@ -17,7 +17,7 @@ from app_model.db import connect_database
 from app_model.records import RecordStore
 from app_model.schema import create_user_table
 from app_model.users import UserManager
-from fetch_data import DataFetcher
+from fetch_data import CovidFetcher, DataFetcher
 
 
 # ---- helpers ---------------------------------------------------------------------
@@ -119,6 +119,18 @@ def test_same_password_gives_different_hashes():
     assert UserManager.is_valid_hash("longenough1", second)
 
 
+def test_username_rules(tmp_path):
+    """WHAT (edge case): usernames that are too long or contain spaces or symbols are refused.
+    WHY: odd characters make names hard to read and could be used to trick other users
+    (for example 'admin ' with a space looking like 'admin').
+    FAILS IF: the MAX_USERNAME_LENGTH or USERNAME_PATTERN check is removed from register."""
+    users = make_users(tmp_path)
+    assert users.register("a" * 31, "longenough1")[0] is False
+    assert users.register("anna smith", "longenough1")[0] is False
+    assert users.register("anna<script>", "longenough1")[0] is False
+    assert users.register("anna_smith2", "longenough1")[0] is True
+
+
 # ---- data: the records table ------------------------------------------------------
 
 def test_add_update_delete(tmp_path):
@@ -197,6 +209,23 @@ def test_tidy_drops_rows_with_an_empty_continent():
     table = fetcher.tidy_data(fetcher.make_table(raw))
     assert list(table["country"]) == ["France"]
     assert list(table.columns) == ["country", "continent", "cases"]
+
+
+def test_covid_fetcher_adds_rates_without_dividing_by_zero():
+    """WHAT: CovidFetcher adds deaths_per_million and fatality_rate; a population or cases of 0 gives an empty value.
+    WHY: rates make big and small countries comparable; dividing by 0 would give 'inf' and break the charts.
+    FAILS IF: the where(... > 0) guards are removed, or the child class stops calling super().tidy_data."""
+    keep = ["country", "continent", "deaths_per_million", "fatality_rate"]
+    fetcher = CovidFetcher("url", {}, None, {}, keep, ["continent"])
+    raw = [
+        {"country": "A", "continent": "Asia", "cases": 1000, "deaths": 10, "population": 2_000_000},
+        {"country": "B", "continent": "Asia", "cases": 0, "deaths": 0, "population": 0},
+    ]
+    table = fetcher.tidy_data(fetcher.make_table(raw))
+    assert table.loc[0, "deaths_per_million"] == 5.0
+    assert table.loc[0, "fatality_rate"] == 1.0
+    assert pd.isna(table.loc[1, "deaths_per_million"]) and pd.isna(table.loc[1, "fatality_rate"])
+    assert list(table.columns) == keep
 
 
 # ---- AI (no network: a fake client stands in = mocking) ---------------------------
