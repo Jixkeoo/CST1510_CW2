@@ -4,7 +4,7 @@
 
 **A secure Streamlit web app to explore, chart and question COVID-19 statistics for every country.**
 
-[![Python](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/built%20with-Streamlit-ff4b4b.svg)](https://streamlit.io/)
 [![Tests](https://img.shields.io/badge/tests-37%20passed-brightgreen.svg)](#testing)
 
@@ -18,7 +18,7 @@
 
 COVID Explorer fetches COVID-19 totals for about 230 countries from the [disease.sh API](https://disease.sh/v3/covid-19/countries),
 stores them in a SQLite database and lets logged-in users search, filter, chart and download the data, or ask an AI questions about it.
-It is built for - who wants to compare countries and continents fairly, thanks to two calculated rates (deaths_per_million and fatality_rate) that make big and small countries comparable.
+It is built for anyone who wants to easily compare countries and continents fairly, thanks to two calculated rates (deaths_per_million and fatality_rate) that make big and small countries comparable.
 
 ## Features
 
@@ -37,7 +37,7 @@ It is built for - who wants to compare countries and continents fairly, thanks t
 
 | Area | Tools |
 |---|---|
-| Language | Python 3.12+ |
+| Language | Python 3.11+ |
 | Web app | Streamlit (st.navigation, session state, custom theme) |
 | Database | SQLite |
 | Security | bcrypt, pyotp, gmailsmtp |
@@ -47,7 +47,7 @@ It is built for - who wants to compare countries and continents fairly, thanks t
 
 ## Getting Started
 
-**Prerequisites:** Python 3.12+ and Git.
+**Prerequisites:** Python 3.11+ and Git.
 
 ```bash
 git clone https://github.com/jixkeoo/CST1510_CW2.git
