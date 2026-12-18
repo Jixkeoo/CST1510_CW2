@@ -48,8 +48,8 @@ def test_register_then_login(tmp_path):
     WHY: the basic happy path of authentication.
     FAILS IF: register stops saving the user, or login stops using checkpw correctly."""
     users = make_users(tmp_path)
-    assert users.register("anna", "longenough1")[0] is True
-    assert users.login("anna", "longenough1")[0] is True
+    assert users.register("anna", "Longenough1!")[0] is True
+    assert users.login("anna", "Longenough1!")[0] is True
 
 
 def test_wrong_password_is_refused(tmp_path):
@@ -57,7 +57,7 @@ def test_wrong_password_is_refused(tmp_path):
     WHY: otherwise anyone could log in as anyone.
     FAILS IF: login stops checking the password (for example only checks the username exists)."""
     users = make_users(tmp_path)
-    users.register("anna", "longenough1")
+    users.register("anna", "Longenough1!")
     assert users.login("anna", "not-the-password")[0] is False
 
 
@@ -66,8 +66,8 @@ def test_unknown_user_and_wrong_password_give_the_same_message(tmp_path):
     WHY: a different message would tell an attacker which usernames exist (user enumeration).
     FAILS IF: login is changed to say 'user not found' separately."""
     users = make_users(tmp_path)
-    users.register("anna", "longenough1")
-    assert users.login("nobody", "longenough1")[1] == users.login("anna", "wrong-password")[1]
+    users.register("anna", "Longenough1!")
+    assert users.login("nobody", "Longenough1!")[1] == users.login("anna", "wrong-password")[1]
 
 
 def test_duplicate_username_is_refused(tmp_path):
@@ -75,8 +75,8 @@ def test_duplicate_username_is_refused(tmp_path):
     WHY: two accounts differing only by capitals would confuse users and admins.
     FAILS IF: COLLATE NOCASE or UNIQUE is removed from schema.py, or IntegrityError is not caught."""
     users = make_users(tmp_path)
-    users.register("anna", "longenough1")
-    assert users.register("ANNA", "longenough1")[0] is False
+    users.register("anna", "Longenough1!")
+    assert users.register("ANNA", "Longenough1!")[0] is False
 
 
 def test_empty_username_is_refused(tmp_path):
@@ -84,16 +84,16 @@ def test_empty_username_is_refused(tmp_path):
     WHY: strip() turns it into "", which would create an account with no name.
     FAILS IF: the empty-name check or the strip() in register is removed."""
     users = make_users(tmp_path)
-    assert users.register("   ", "longenough1")[0] is False
+    assert users.register("   ", "Longenough1!")[0] is False
 
 
 def test_password_length_boundary(tmp_path):
-    """WHAT (edge case): 7 characters is refused, exactly 8 is accepted.
+    """WHAT (edge case): 7 characters is refused, exactly 8 is accepted (both follow every other rule).
     WHY: testing both sides of the limit catches an off-by-one mistake (< versus <=).
     FAILS IF: MIN_PASSWORD_LENGTH changes or the comparison becomes <=."""
     users = make_users(tmp_path)
-    assert users.register("bob", "1234567")[0] is False
-    assert users.register("bob", "12345678")[0] is True
+    assert users.register("bob", "Abcde1!")[0] is False
+    assert users.register("bob", "Abcde12!")[0] is True
 
 
 def test_password_is_not_stored_as_plain_text(tmp_path):
@@ -101,9 +101,9 @@ def test_password_is_not_stored_as_plain_text(tmp_path):
     WHY: if the database leaks, the passwords must not be readable.
     FAILS IF: register stores the password instead of generate_hash(password)."""
     users = make_users(tmp_path)
-    users.register("anna", "longenough1")
+    users.register("anna", "Longenough1!")
     stored = users.get("anna")[2]
-    assert "longenough1" not in stored
+    assert "Longenough1!" not in stored
     assert stored.startswith("$2b$")
 
 
@@ -112,23 +112,11 @@ def test_same_password_gives_different_hashes():
     WHY: this proves a random salt is used, so two users with the same password look different
     and precomputed (rainbow) tables are useless.
     FAILS IF: gensalt() is replaced by a fixed salt."""
-    first = UserManager.generate_hash("longenough1")
-    second = UserManager.generate_hash("longenough1")
+    first = UserManager.generate_hash("Longenough1!")
+    second = UserManager.generate_hash("Longenough1!")
     assert first != second
-    assert UserManager.is_valid_hash("longenough1", first)
-    assert UserManager.is_valid_hash("longenough1", second)
-
-
-def test_username_rules(tmp_path):
-    """WHAT (edge case): usernames that are too long or contain spaces or symbols are refused.
-    WHY: odd characters make names hard to read and could be used to trick other users
-    (for example 'admin ' with a space looking like 'admin').
-    FAILS IF: the MAX_USERNAME_LENGTH or USERNAME_PATTERN check is removed from register."""
-    users = make_users(tmp_path)
-    assert users.register("a" * 31, "longenough1")[0] is False
-    assert users.register("anna smith", "longenough1")[0] is False
-    assert users.register("anna<script>", "longenough1")[0] is False
-    assert users.register("anna_smith2", "longenough1")[0] is True
+    assert UserManager.is_valid_hash("Longenough1!", first)
+    assert UserManager.is_valid_hash("Longenough1!", second)
 
 
 # ---- data: the records table ------------------------------------------------------
@@ -211,23 +199,6 @@ def test_tidy_drops_rows_with_an_empty_continent():
     assert list(table.columns) == ["country", "continent", "cases"]
 
 
-def test_covid_fetcher_adds_rates_without_dividing_by_zero():
-    """WHAT: CovidFetcher adds deaths_per_million and fatality_rate; a population or cases of 0 gives an empty value.
-    WHY: rates make big and small countries comparable; dividing by 0 would give 'inf' and break the charts.
-    FAILS IF: the where(... > 0) guards are removed, or the child class stops calling super().tidy_data."""
-    keep = ["country", "continent", "deaths_per_million", "fatality_rate"]
-    fetcher = CovidFetcher("url", {}, None, {}, keep, ["continent"])
-    raw = [
-        {"country": "A", "continent": "Asia", "cases": 1000, "deaths": 10, "population": 2_000_000},
-        {"country": "B", "continent": "Asia", "cases": 0, "deaths": 0, "population": 0},
-    ]
-    table = fetcher.tidy_data(fetcher.make_table(raw))
-    assert table.loc[0, "deaths_per_million"] == 5.0
-    assert table.loc[0, "fatality_rate"] == 1.0
-    assert pd.isna(table.loc[1, "deaths_per_million"]) and pd.isna(table.loc[1, "fatality_rate"])
-    assert list(table.columns) == keep
-
-
 # ---- AI (no network: a fake client stands in = mocking) ---------------------------
 
 class FakeClient:
@@ -290,3 +261,45 @@ def test_ask_ai_service_error_does_not_crash():
     FAILS IF: the try / except OpenAIError in ask_ai is removed."""
     answer = ask_ai("hi", pd.DataFrame({"x": [1]}), client=FakeClient(fail=True))
     assert "error" in answer.lower()
+
+
+def test_username_rules(tmp_path):
+    """WHAT (edge case): usernames that are too long or contain spaces or symbols are refused.
+    WHY: odd characters make names hard to read and could be used to trick other users
+    (for example 'admin ' with a space looking like 'admin').
+    FAILS IF: the MAX_USERNAME_LENGTH or USERNAME_PATTERN check is removed from register."""
+    users = make_users(tmp_path)
+    assert users.register("a" * 31, "Longenough1!")[0] is False
+    assert users.register("anna smith", "Longenough1!")[0] is False
+    assert users.register("anna<script>", "Longenough1!")[0] is False
+    assert users.register("anna_smith2", "Longenough1!")[0] is True
+
+
+def test_covid_fetcher_adds_rates_without_dividing_by_zero():
+    """WHAT: CovidFetcher adds deaths_per_million and fatality_rate; a population or cases of 0 gives an empty value.
+    WHY: rates make big and small countries comparable; dividing by 0 would give 'inf' and break the charts.
+    FAILS IF: the where(... > 0) guards are removed, or the child class stops calling super().tidy_data."""
+    keep = ["country", "continent", "deaths_per_million", "fatality_rate"]
+    fetcher = CovidFetcher("url", {}, None, {}, keep, ["continent"])
+    raw = [
+        {"country": "A", "continent": "Asia", "cases": 1000, "deaths": 10, "population": 2_000_000},
+        {"country": "B", "continent": "Asia", "cases": 0, "deaths": 0, "population": 0},
+    ]
+    table = fetcher.tidy_data(fetcher.make_table(raw))
+    assert table.loc[0, "deaths_per_million"] == 5.0
+    assert table.loc[0, "fatality_rate"] == 1.0
+    assert pd.isna(table.loc[1, "deaths_per_million"]) and pd.isna(table.loc[1, "fatality_rate"])
+    assert list(table.columns) == keep
+
+
+def test_password_rules(tmp_path):
+    """WHAT (edge case): a password missing an uppercase, a lowercase, a number or a special character is refused,
+    and the message names what is missing; a password with all of them is accepted.
+    WHY: short or simple passwords are guessed quickly by brute force.
+    FAILS IF: one of the checks in password_problems is removed."""
+    users = make_users(tmp_path)
+    for weak, missing in [("longenough1!", "uppercase"), ("LONGENOUGH1!", "lowercase"),
+                          ("Longenough!!", "number"), ("Longenough11", "special")]:
+        ok, message = users.register("anna", weak)
+        assert ok is False and missing in message
+    assert users.register("anna", "Longenough1!")[0] is True
