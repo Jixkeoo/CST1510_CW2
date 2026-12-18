@@ -15,6 +15,12 @@ class RecordStore:
         self.conn = conn
         self.table = table
 
+    def table_exists(self):
+        """True if the table is already in the database."""
+        cur = self.conn.cursor()
+        cur.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", (self.table,))
+        return cur.fetchone() is not None
+
     def load_csv(self, csv_path):
         """Copy a CSV file into the table (replacing what was there). Returns the number of rows."""
         df = pd.read_csv(csv_path)
