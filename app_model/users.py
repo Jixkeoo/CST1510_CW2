@@ -8,11 +8,13 @@ import re
 import sqlite3
 
 import bcrypt
+import pandas as pd
 
 
 class UserManager:
     """Registers, finds and logs in the users stored in the 'users' table."""
 
+    ROLES = ("user", "editor", "admin")       # user: look only; editor: change the data; admin: data + accounts
     MIN_PASSWORD_LENGTH = 8
     MAX_USERNAME_LENGTH = 30
     USERNAME_PATTERN = re.compile(r"[A-Za-z0-9_]+")      # letters, digits and _ only
@@ -59,17 +61,27 @@ class UserManager:
         cur.execute("SELECT * FROM users")
         return cur.fetchall()
 
+    def list_accounts(self):
+        """Every account as a table WITHOUT the password hashes (safe to show on a page)."""
+        cur = self.conn.cursor()
+        cur.execute("SELECT id, username, role FROM users ORDER BY username")
+        return pd.DataFrame(cur.fetchall(), columns=["id", "username", "role"])
+
     def update_role(self, username, new_role):
-        """UPDATE one user's role."""
+        """UPDATE one user's role. Returns how many users changed (0 if the username does not exist)."""
+        if new_role not in self.ROLES:
+            raise ValueError(f"Unknown role: {new_role}")
         cur = self.conn.cursor()
         cur.execute("UPDATE users SET role = ? WHERE username = ?", (new_role, username))
         self.conn.commit()
+        return cur.rowcount
 
     def delete(self, username):
-        """DELETE one user. (Without the WHERE it would delete everybody!)"""
+        """DELETE one user. Returns how many users were deleted. (Without the WHERE it would delete everybody!)"""
         cur = self.conn.cursor()
         cur.execute("DELETE FROM users WHERE username = ?", (username,))
         self.conn.commit()
+        return cur.rowcount
 
     # ---- register and log in ----------------------------------------------------
 

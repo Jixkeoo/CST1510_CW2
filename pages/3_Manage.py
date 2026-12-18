@@ -9,14 +9,10 @@ import streamlit as st
 
 from app_model.db import connect_database
 from app_model.records import RecordStore
-from app_model.session import require_login
+from app_model.session import require_role
 
 st.set_page_config(page_title="Manage", layout="wide")
-require_login()
-
-if st.session_state["role"] != "admin":
-    st.error("Only an admin can change the data. You can still look at it on the Data page.")
-    st.stop()
+require_role("editor", "admin")         # editors and admins can change the data
 
 st.title("Manage the data")
 conn = connect_database()
