@@ -1,98 +1,166 @@
+<div align="center">
+
 # COVID Explorer
 
-A Streamlit web app that fetches COVID-19 statistics for every country, stores them in a SQLite database,
-and lets logged-in users search, filter, chart and download the data, or ask an AI questions about it.
-Admins can also add, edit and delete rows. Made for CST1510 (Coursework 2).
+**A secure Streamlit web app to explore, chart and question COVID-19 statistics for every country.**
 
-**Data:** COVID-19 totals by country from the disease.sh API, https://disease.sh/v3/covid-19/countries
-(about 230 countries; columns: country, continent, cases, deaths, recovered, tests, population, active,
-plus two calculated columns: `deaths_per_million` and `fatality_rate` = deaths / cases in %).
+[![Python](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/built%20with-Streamlit-ff4b4b.svg)](https://streamlit.io/)
+[![Tests](https://img.shields.io/badge/tests-37%20passed-brightgreen.svg)](#testing)
 
-**Live app:** https://cst1510cw2-wxgtdoxt6ideth5wzruxf7.streamlit.app/
+[Live App](https://cst1510cw2-wxgtdoxt6ideth5wzruxf7.streamlit.app/)
 
-## Run it locally
+</div>
 
-```
-python -m venv .venv
-.venv\Scripts\activate            # Mac/Linux: source .venv/bin/activate
-python -m pip install -r requirements.txt
-python fetch_data.py              # get the data from the API -> DATA/raw.csv
-python load_data.py               # copy it into the database -> DATA/app.db
-streamlit run main.py             # start the app, then register and log in
-```
+---
 
-Copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and fill in:
+## About
 
-- `AI_API_KEY`: your Groq key (free at console.groq.com), for the Ask AI page.
-- `ADMIN_USERNAME`: the username that becomes admin the next time it logs in.
+COVID Explorer fetches COVID-19 totals for about 230 countries from the [disease.sh API](https://disease.sh/v3/covid-19/countries),
+stores them in a SQLite database and lets logged-in users search, filter, chart and download the data, or ask an AI questions about it.
+It is built for - who wants to compare countries and continents fairly, thanks to two calculated rates (deaths_per_million and fatality_rate) that make big and small countries comparable.
 
-`secrets.toml` is in `.gitignore` and is never uploaded. On Streamlit Cloud the same two values go in *Settings > Secrets*.
+## Features
 
-## Pages
+- **Secure login**: registration and sign-in with bcrypt-hashed, salted passwords and a strong password policy.
+- **Two-step login**: a 6-digit one-time code send by mail with Gmail SMTP after the password.
+- **Roles**: user (read), editor (can change the data) and admin (can also manage accounts). The menu only shows the pages each role may use
+- **SQLite database**: full CRUD using parameterised queries and checked column names.
+- **Data page**: search, range slider, sorting and CSV download.
+- **Dashboard**: metrics, averages per continent and a top 10 for any number column.
+- **Manage page**: add, edit and delete rows.
+- **Users page**: admins change roles or delete accounts.
+- **AI chat page**: ask questions about the data using Groq.
+- **37 automated tests**, including edge cases and mocking.
 
-| Page | Who | What it does |
-|---|---|---|
-| Home | everyone | register and log in |
-| Data | logged in | search, filter with a range slider, sort, and download the rows as CSV |
-| Dashboard | logged in | group by continent, averages per group, top 10 countries for any number column |
-| Manage | admin only | add, edit and delete rows, with input checks |
-| Ask AI | logged in | chat with an AI about a summary of the data |
+## Tech Stack
 
-## Project structure
-
-| File | Job |
+| Area | Tools |
 |---|---|
-| `fetch_data.py` | `DataFetcher` class: calls the API, tidies the table, saves `DATA/raw.csv`; `CovidFetcher` inherits from it and adds the two rate columns |
-| `load_data.py` | creates the tables and loads the CSV into the database |
-| `main.py`, `pages/` | the Streamlit app |
-| `app_model/db.py` | connects to the database |
-| `app_model/schema.py` | creates the users table |
-| `app_model/users.py` | `UserManager` class: bcrypt hashing, register (with input rules), login, roles |
-| `app_model/records.py` | `RecordStore` class: read, search, add, edit and delete data (SQL with `?` placeholders) |
-| `app_model/session.py` | remembers who is logged in and protects pages |
-| `app_model/ai.py` | builds a data summary and asks the AI |
-| `tests/test_project.py` | 22 automatic tests |
+| Language | Python 3.12+ |
+| Web app | Streamlit (st.navigation, session state, custom theme) |
+| Database | SQLite |
+| Security | bcrypt, pyotp, gmailsmtp |
+| Data | pandas, requests |
+| AI | Groq API (through the openai library) |
+| Testing | pytest |
+
+## Getting Started
+
+**Prerequisites:** Python 3.12+ and Git.
+
+```bash
+git clone https://github.com/jixkeoo/CST1510_CW2.git
+cd CST1510_CW2
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python fetch_data.py
+python load_data.py
+streamlit run main.py
+```
+
+### Configuration
+
+Secrets are stored in .streamlit/secrets.toml. Never commit this file (it is listed in .gitignore).
+Copy .streamlit/secrets.toml.example and fill in your values:
+
+```toml
+AI_API_KEY = "ai-key"
+ADMIN_USERNAME = "username"
+GMAIL_ADDRESS = "addressemail@gmail.com"
+GMAIL_APP_PASSWORD = "app-password"
+```
+
+The gmail app password is created at https://myaccount.google.com/apppasswords. Without the two Gmail values, the app still works with password-only login.
+
+The look of the app is set in .streamlit/config.toml (this file is committed).
+
+## Usage
+
+1. Register with a username, an email and a strong password, then log in and type the code sent by email.
+2. Open the Data page to search, filter, sort and download the data.
+3. Open the Dashboard to compare continents and see the top 10 countries.
+4. As an editor or admin, add, edit or delete rows on the Manage page.
+5. As an admin, change roles or delete accounts on the Users page.
+6. Open the Ask AI page to ask questions about the data.
+
+
+## Project Structure
+
+```text
+CST1510_CW2/
+├── main.py                  # entry point
+├── home.py                  # home page: register, log in, emailed code
+├── pages/
+│   ├── 1_Data.py            # search, slider, sort, CSV download
+│   ├── 2_Dashboard.py       # metrics and charts
+│   ├── 3_Manage.py          # add, edit, delete rows
+│   ├── 4_Ask_AI.py          # aI chat
+│   └── 5_Users.py           # roles and accounts
+├── app_model/
+│   ├── db.py                # database connection
+│   ├── schema.py            # users table
+│   ├── users.py             # userManager class: hashing, password rules, register, login, roles
+│   ├── records.py           # recordStore class: CRUD for the data, column checks
+│   ├── session.py           # session state, role refresh, page protection
+│   ├── two_factor.py        # oneTimeCode class with pyotp login codes
+│   ├── mailer.py            # emailSender class with Gmail SMTP
+│   └── ai.py                # data summary and AI requests
+├── tests/
+│   ├── test_project.py      # users, data, fetching, AI
+│   ├── test_roles.py        # roles and accounts
+│   └── test_two_factor.py   # login codes, email, email column
+├── DATA/
+│   ├── raw.csv              # data from the API
+│   └── app.db               # sQLite database (not committed)
+├── fetch_data.py            # dataFetcher and CovidFetcher classes: download and clean the data
+├── load_data.py             # loads the CSV into SQLite
+├── .streamlit/
+│   ├── config.toml          # theme
+│   ├── secrets.toml         # keys and passwords (not committed)
+│   └── secrets.toml.example # template for secrets.toml
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
 
 ## Security
 
-- Passwords are hashed with bcrypt (salted); the plain password is never stored.
-- All SQL uses `?` placeholders; column names are checked against the real columns, which blocks SQL injection.
+- Passwords are hashed and salted with bcrypt.
+- Password policy: at least 8 characters with an uppercase letter, a lowercase letter, a number and a special character.
+- Two-step login: after the password, a one-time code (valid 5 minutes, 5 tries) is emailed.
+- All SQL uses parameterised queries, column names are checked against the real columns, which blocks SQL injection.
 - The login message is the same for an unknown user and a wrong password.
-- Usernames: 1 to 30 characters, letters, digits and `_` only. Passwords: 8 characters or more.
-- Only an admin can change the data; every other page needs a login.
-- `DATA/app.db` and `.streamlit/secrets.toml` are in `.gitignore` and never uploaded.
+- Password hashes are never shown, even on the admin Users page.
+- Secrets are kept in .streamlit/secrets.toml or Streamlit Cloud Secrets, never in the code or on GitHub.
 
-## Limits
+## Testing
 
-On Streamlit Cloud the disk is not permanent: the database is rebuilt from `DATA/raw.csv` when the app restarts,
-so accounts created online and changes made on the Manage page are lost. A real product would use a hosted database.
+```bash
+python -m pytest -v
+```
 
-## Tests
+37 tests run without internet or API keys: each one uses a temporary database, and the AI client and Gmail server
+are replaced by fakes. Every test has a docstring explaining what it checks, why, and what would make it fail.
 
-Run `python -m pytest -v` from the project folder (22 tests). They use a temporary database and a fake AI client,
-so they need no internet and no API key and never touch `DATA/app.db`.
+## Deployment
 
-| Area | Test | What it checks |
-|---|---|---|
-| Users | `test_register_then_login` | a new user can register and log in |
-| Users | `test_wrong_password_is_refused` | a wrong password is refused |
-| Users | `test_unknown_user_and_wrong_password_give_the_same_message` | no hint about which usernames exist |
-| Users | `test_duplicate_username_is_refused` | `ANNA` is refused when `anna` exists |
-| Users | `test_empty_username_is_refused` | a name of only spaces is refused (edge case) |
-| Users | `test_password_length_boundary` | 7 characters refused, 8 accepted (edge case) |
-| Users | `test_password_is_not_stored_as_plain_text` | only a bcrypt hash is stored |
-| Users | `test_same_password_gives_different_hashes` | a random salt is used |
-| Users | `test_username_rules` | too long names or symbols are refused (edge case) |
-| Data | `test_add_update_delete` | the three Manage actions work |
-| Data | `test_update_and_delete_unknown_row_return_zero` | a missing row_id changes nothing (edge case) |
-| Data | `test_search_finds_a_known_row` | search returns the right rows |
-| Data | `test_sql_injection_in_column_name_is_blocked` | SQL in a column name is refused |
-| Data | `test_add_with_unknown_column_is_blocked` | an unknown column is refused (edge case) |
-| Data | `test_load_csv_and_table_exists` | the database can be built from the CSV |
-| Fetch | `test_tidy_drops_rows_with_an_empty_continent` | rows with `""` as continent are removed (edge case) |
-| Fetch | `test_covid_fetcher_adds_rates_without_dividing_by_zero` | rates are added, 0 gives an empty value (edge case) |
-| AI | `test_summary_mentions_rows_and_columns` | the AI summary has the size and columns |
-| AI | `test_summary_counts_the_categories` | the AI summary counts each category |
-| AI | `test_ask_ai_sends_history_then_question_and_returns_the_answer` | chat history is sent in the right order (mock) |
-| AI | `test_ask_ai_without_a_key_does_not_crash` | no key gives a message, not a crash (edge case) |
-| AI | `test_ask_ai_service_error_does_not_crash` | an API error gives a message, not a crash (mock) |
+The app is deployed on Streamlit Community Cloud: https://cst1510cw2-wxgtdoxt6ideth5wzruxf7.streamlit.app/.
+
+1. Push the repository to GitHub (DATA/raw.csv is committed; app.db and secrets.toml are not).
+2. Create a new app at https://share.streamlit.io and select main.py on the main branch.
+3. Paste the four values of secrets.toml under *Settings → Secrets*.
+
+
+## Author
+
+**Leon Beaupere** - M01148407 - [GitHub](https://github.com/jixkeoo)
+Built for **CST1510**, Middlesex University.
+
+## Acknowledgements
+
+- **Data:** [disease.sh – Open Disease Data API](https://disease.sh/) (COVID-19 totals by country)
+- **Libraries:** [requests](https://docs.python-requests.org/en/latest/index.html), [Streamlit](https://docs.streamlit.io/), [bcrypt](https://pypi.org/project/bcrypt/), [pandas](https://pandas.pydata.org/), [pyotp](https://pyauth.github.io/pyotp/), [openai](https://github.com/openai/openai-python), [pytest](https://docs.pytest.org/)
+- **AI service:** [Groq](https://console.groq.com/)
+- **Generative AI:** Claude was used for translation, to help restructure the code into classes and explain how to write tests and features (role, code by mail, password rules). All code was write, run and tested by Leon Beaupere.
