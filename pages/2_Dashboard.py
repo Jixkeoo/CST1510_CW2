@@ -54,5 +54,7 @@ left.bar_chart(df[category].value_counts())
 right.subheader(f"Average {value} per {category}")
 right.bar_chart(df.groupby(category)[value].mean())
 
-st.subheader(f"Every row: {value}")
-st.line_chart(df[value].reset_index(drop=True))
+# top 10: the first text column (country) names each row
+label = text_columns[0]
+st.subheader(f"Top 10 {label} by {value}")
+st.bar_chart(df.nlargest(10, value).set_index(label)[value], horizontal=True)

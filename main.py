@@ -26,6 +26,15 @@ store = RecordStore(conn)
 if not store.table_exists():
     store.load_csv(Path(__file__).parent / "DATA" / "raw.csv")
 
+
+def admin_name():
+    """The username that becomes admin, set as ADMIN_USERNAME in the secrets ("" if none)."""
+    try:
+        return st.secrets.get("ADMIN_USERNAME", "")
+    except Exception:          # no secrets file
+        return ""
+
+
 st.title("CST1510 Data App")
 
 if st.session_state["logged_in"]:
@@ -46,6 +55,9 @@ else:
             ok, message = users.login(username, password)
             if ok:
                 user = users.get(username.strip())
+                if user[1].lower() == admin_name().lower() and user[3] != "admin":
+                    users.update_role(user[1], "admin")        # the admin named in the secrets
+                    user = users.get(user[1])
                 log_in(user[1], user[3])          # the username and role stored in the database
                 st.rerun()
             else:

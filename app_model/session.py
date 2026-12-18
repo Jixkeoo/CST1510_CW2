@@ -31,4 +31,4 @@ def require_login():
     if not st.session_state["logged_in"]:
         st.warning("Please log in first: go to the Home page.")
         st.stop()
-    st.sidebar.write(f"Logged in as **{st.session_state['username']}**")
+    st.sidebar.write(f"Logged in as **{st.session_state['username']}** ({st.session_state['role']})")

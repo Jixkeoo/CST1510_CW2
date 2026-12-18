@@ -16,7 +16,8 @@ PARAMS = {}
 RECORDS_KEY = None
 
 RENAME = {}
-KEEP = ["country", "continent", "cases", "deaths", "recovered", "tests", "population", "active"]
+KEEP = ["country", "continent", "cases", "deaths", "recovered", "tests", "population", "active",
+        "deaths_per_million", "fatality_rate"]
 MUST_HAVE = ["cases","continent"]
 
 RAW_FILE = Path(__file__).parent / "DATA" / "raw.csv"
@@ -75,8 +76,20 @@ class DataFetcher:
         return table
 
 
+class CovidFetcher(DataFetcher):
+    """A DataFetcher for the COVID API: same steps, plus two columns that make countries comparable."""
+
+    def tidy_data(self, df):
+        # raw totals favour big countries, so add rates before the parent class keeps the columns
+        population = df["population"].where(df["population"] > 0)    # 0 becomes empty: no division by zero
+        cases = df["cases"].where(df["cases"] > 0)
+        df["deaths_per_million"] = (df["deaths"] / population * 1_000_000).round(1)
+        df["fatality_rate"] = (df["deaths"] / cases * 100).round(2)  # % of known cases that died
+        return super().tidy_data(df)
+
+
 if __name__ == "__main__":
-    fetcher = DataFetcher(URL, PARAMS, RECORDS_KEY, RENAME, KEEP, MUST_HAVE)
+    fetcher = CovidFetcher(URL, PARAMS, RECORDS_KEY, RENAME, KEEP, MUST_HAVE)
     table = fetcher.run(RAW_FILE)
     if table is not None:
         print(table.head())
