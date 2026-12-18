@@ -22,7 +22,7 @@ conn = connect_database()
 users = UserManager(conn)
 me = st.session_state["username"]
 
-accounts = users.list_accounts()             # no password hashes are read or shown
+accounts = users.list_accounts()
 st.dataframe(accounts, hide_index=True)
 
 others = [name for name in accounts["username"] if name.lower() != me.lower()]

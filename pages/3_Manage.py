@@ -11,7 +11,7 @@ from app_model.db import connect_database
 from app_model.records import RecordStore
 from app_model.session import require_role
 
-require_role("editor", "admin")         # editors and admins can change the data
+require_role("editor", "admin")
 
 st.title("Manage the data")
 conn = connect_database()
@@ -19,7 +19,7 @@ store = RecordStore(conn)
 
 try:
     df = store.get_all()
-except Exception:          # the records table does not exist yet
+except Exception:
     st.info("The database has no data yet. Run `python load_data.py` in the terminal first.")
     st.stop()
 
@@ -35,7 +35,6 @@ def check_row(values):
             problems.append(f"{column} cannot be negative.")
         if not is_number[column] and str(value).strip() == "":
             problems.append(f"{column} cannot be empty.")
-    # a rule that only makes sense for this data set
     if "cases" in values and "deaths" in values and values["deaths"] > values["cases"]:
         problems.append("deaths cannot be higher than cases.")
     return problems

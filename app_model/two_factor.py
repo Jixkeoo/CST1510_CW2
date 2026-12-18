@@ -11,9 +11,9 @@ import pyotp
 class OneTimeCode:
     """One login attempt: a random secret, the code made from it, and the check of a typed code."""
 
-    STEP_SECONDS = 60         # pyotp makes a new code every 60 seconds (it allows at most 120)
-    VALID_MINUTES = 5         # but a code is still accepted for about 5 minutes (see verify)
-    MAX_TRIES = 5             # after 5 wrong codes the user must start again with the password
+    STEP_SECONDS = 60
+    VALID_MINUTES = 5
+    MAX_TRIES = 5
 
     def __init__(self, secret):
         self.totp = pyotp.TOTP(secret, interval=self.STEP_SECONDS)

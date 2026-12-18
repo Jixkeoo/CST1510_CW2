@@ -14,17 +14,14 @@ import pandas as pd
 class UserManager:
     """Registers, finds and logs in the users stored in the 'users' table."""
 
-    ROLES = ("user", "editor", "admin")       # user: look only; editor: change the data; admin: data + accounts
+    ROLES = ("user", "editor", "admin")
     MIN_PASSWORD_LENGTH = 8
     MAX_USERNAME_LENGTH = 30
-    USERNAME_PATTERN = re.compile(r"[A-Za-z0-9_]+")      # letters, digits and _ only
-    EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")    # something@something.something
+    USERNAME_PATTERN = re.compile(r"[A-Za-z0-9_]+")
+    EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
     def __init__(self, conn):
         self.conn = conn
-
-    # ---- passwords (Week 9) ---------------------------------------------------
-    # static: they need no connection and no object data, only the password
 
     @staticmethod
     def generate_hash(password):
@@ -51,7 +48,7 @@ class UserManager:
             problems.append("a lowercase letter")
         if not re.search(r"[0-9]", password):
             problems.append("a number")
-        if not re.search(r"[^A-Za-z0-9\s]", password):          # anything that is not a letter, digit or space
+        if not re.search(r"[^A-Za-z0-9\s]", password):
             problems.append("a special character (for example ! ? @ # $ %)")
         return problems
 
@@ -135,7 +132,7 @@ class UserManager:
                 return False, "Please enter a valid email address."
         try:
             self.add(username, self.generate_hash(password), email=email)
-        except sqlite3.IntegrityError:          # the UNIQUE rule on username
+        except sqlite3.IntegrityError:
             return False, "That username is already taken."
         return True, "Registered. You can log in now."
 
@@ -144,7 +141,7 @@ class UserManager:
         user = self.get(username.strip())
         if user is not None and self.is_valid_hash(password, user[2]):
             return True, "Welcome back!"
-        return False, "Wrong username or password."      # same message for both problems
+        return False, "Wrong username or password."
 
     def migrate_users_file(self, path):
         """Copy the users from the Week 9 users.txt into the database. Returns how many were added."""

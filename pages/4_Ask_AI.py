@@ -21,7 +21,7 @@ def find_api_key():
         return key
     try:
         return st.secrets["AI_API_KEY"]
-    except Exception:          # no secrets file, or no such key
+    except Exception:
         return None
 
 
@@ -41,7 +41,7 @@ if not api_key:
 conn = connect_database()
 try:
     df = RecordStore(conn).get_all()
-except Exception:          # the records table does not exist yet
+except Exception:
     st.info("The database has no data yet. Run `python load_data.py` first.")
     st.stop()
 finally:

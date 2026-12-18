@@ -13,12 +13,12 @@ class EmailSender:
     """Sends emails from one Gmail address."""
 
     HOST = "smtp.gmail.com"
-    PORT = 465                # SMTP over SSL: the connection is encrypted from the start
+    PORT = 465
 
     def __init__(self, address, app_password, smtp_class=smtplib.SMTP_SSL):
         self.address = address
         self.app_password = app_password
-        self.smtp_class = smtp_class          # the tests pass a fake class here, so no real email is sent
+        self.smtp_class = smtp_class
 
     def send_code(self, to, code, minutes):
         """Email a login code. Raises smtplib.SMTPException or OSError if sending fails."""

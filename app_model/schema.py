@@ -15,7 +15,6 @@ def create_user_table(conn):
             email         TEXT
         )
     """)
-    # a database made before the email column existed: add it without losing the accounts
     columns = [row[1] for row in cur.execute("PRAGMA table_info(users)")]
     if "email" not in columns:
         cur.execute("ALTER TABLE users ADD COLUMN email TEXT")

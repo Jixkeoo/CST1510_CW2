@@ -19,15 +19,13 @@ init_session()
 # ---- the database --------------------------------------------------------------
 conn = connect_database()
 create_user_table(conn)
-# On Streamlit Cloud there is no app.db (it is in .gitignore), so build the records table from raw.csv once.
 store = RecordStore(conn)
 if not store.table_exists():
     store.load_csv(Path(__file__).parent / "DATA" / "raw.csv")
 conn.close()
 
-# ---- who is logged in, with which role (read again from the database every time) ----
 if st.session_state["logged_in"] and not refresh_role():
-    log_out()                          # the account was deleted by an admin
+    log_out()
 
 role = st.session_state["role"]
 
@@ -39,10 +37,10 @@ manage = st.Page("pages/3_Manage.py", title="Manage", icon=":material/edit:", ur
 ask_ai = st.Page("pages/4_Ask_AI.py", title="Ask AI", icon=":material/chat:", url_path="ask-ai")
 users_page = st.Page("pages/5_Users.py", title="Users", icon=":material/group:", url_path="users")
 
-pages = [home, data, dashboard, ask_ai]          # always in the menu (they still ask you to log in)
+pages = [home, data, dashboard, ask_ai]
 if role in ("editor", "admin"):
-    pages.append(manage)                         # only editors and admins see Manage
+    pages.append(manage)
 if role == "admin":
-    pages.append(users_page)                     # only admins see Users
+    pages.append(users_page)
 
-st.navigation(pages).run()             # a page that is not in the list cannot be opened, even by its URL
+st.navigation(pages).run()

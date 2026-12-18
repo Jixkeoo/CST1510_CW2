@@ -40,7 +40,7 @@ class DataFetcher:
         """Ask the API for data. Returns the JSON reply, or None if something went wrong."""
         try:
             response = requests.get(self.url, params=self.params, timeout=15)
-            response.raise_for_status()          # turns 404, 500 ... into an error
+            response.raise_for_status()
             return response.json()
         except requests.RequestException as error:
             print("Could not get the data:", error)
@@ -49,12 +49,12 @@ class DataFetcher:
     def make_table(self, data):
         """Turn the JSON reply into a pandas table."""
         records = data[self.records_key] if self.records_key else data
-        return pd.json_normalize(records, sep="_")      # nested {"a": {"b": 1}} becomes column a_b
+        return pd.json_normalize(records, sep="_")
 
     def tidy_data(self, df):
         """Rename, keep and clean the columns."""
         df = df.rename(columns=self.rename)
-        df = df.replace("", pd.NA)                       # the API sends "" for a missing continent
+        df = df.replace("", pd.NA)
         df = df[self.keep]
         df = df.dropna(subset=self.must_have)
         return df
@@ -80,11 +80,10 @@ class CovidFetcher(DataFetcher):
     """A DataFetcher for the COVID API: same steps, plus two columns that make countries comparable."""
 
     def tidy_data(self, df):
-        # raw totals favour big countries, so add rates before the parent class keeps the columns
-        population = df["population"].where(df["population"] > 0)    # 0 becomes empty: no division by zero
+        population = df["population"].where(df["population"] > 0)
         cases = df["cases"].where(df["cases"] > 0)
         df["deaths_per_million"] = (df["deaths"] / population * 1_000_000).round(1)
-        df["fatality_rate"] = (df["deaths"] / cases * 100).round(2)  # % of known cases that died
+        df["fatality_rate"] = (df["deaths"] / cases * 100).round(2)
         return super().tidy_data(df)
 
 

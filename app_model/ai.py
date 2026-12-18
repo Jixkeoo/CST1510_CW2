@@ -8,13 +8,11 @@ Only the settings below change.
 from openai import OpenAI, OpenAIError
 
 # ---- Settings ------------------------------------------------------------------
-AI_PROVIDER = "groq"            # "groq" or "openai"
+AI_PROVIDER = "groq"
 AI_SETTINGS = {
     "groq":   {"base_url": "https://api.groq.com/openai/v1", "model": "openai/gpt-oss-20b"},
     "openai": {"base_url": None,                              "model": "gpt-4o-mini"},
 }
-# Model names change over time. If you get a "model not found" error, look at the
-# provider's current model list and paste a current name into "model" above.
 
 SYSTEM_PROMPT = (
     "You are a careful data assistant inside a small app. You are given a summary "
@@ -37,7 +35,7 @@ def build_data_summary(df, sample_rows=5):
         lines.append(numbers.describe().loc[["count", "mean", "min", "max"]].round(2).to_string())
 
     for column in df.select_dtypes(exclude="number").columns:
-        if 1 < df[column].nunique() <= 20:                       # a short list of categories
+        if 1 < df[column].nunique() <= 20:
             counts = df[column].value_counts().head(10)
             lines.append(f"Rows per {column}: " + ", ".join(f"{k}: {v}" for k, v in counts.items()))
 

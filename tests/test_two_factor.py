@@ -39,7 +39,7 @@ def test_code_expires():
     WHY: a stolen old email must not let anyone log in.
     FAILS IF: VALID_MINUTES or valid_window are made much larger."""
     otp = OneTimeCode(OneTimeCode.new_secret())
-    sent_at = 1_800_000_000                         # a fixed time, so the test always gives the same result
+    sent_at = 1_800_000_000
     code = otp.current(for_time=sent_at)
     assert otp.verify(code, for_time=sent_at + 4 * 60)
     assert not otp.verify(code, for_time=sent_at + 15 * 60)
