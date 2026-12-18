@@ -11,7 +11,6 @@ from app_model.db import connect_database
 from app_model.records import RecordStore
 from app_model.session import require_role
 
-st.set_page_config(page_title="Manage", layout="wide")
 require_role("editor", "admin")         # editors and admins can change the data
 
 st.title("Manage the data")

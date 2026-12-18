@@ -11,7 +11,6 @@ from app_model.db import connect_database
 from app_model.records import RecordStore
 from app_model.session import require_login
 
-st.set_page_config(page_title="Ask AI", layout="wide")
 require_login()
 
 

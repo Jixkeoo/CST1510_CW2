@@ -13,7 +13,6 @@ from app_model.db import connect_database
 from app_model.session import require_role
 from app_model.users import UserManager
 
-st.set_page_config(page_title="Users", layout="wide")
 require_role("admin")
 
 st.title("Manage the accounts")

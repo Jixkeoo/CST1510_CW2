@@ -43,19 +43,16 @@ def refresh_role():
 
 
 def require_login():
-    """Put this at the top of every page that needs a login. Logged out? The page stops here."""
+    """Second safety check at the top of every page (main.py already hides pages from logged-out users)."""
     init_session()
-    if st.session_state["logged_in"] and not refresh_role():
-        log_out()                      # the account was deleted by an admin
     if not st.session_state["logged_in"]:
         st.warning("Please log in first: go to the Home page.")
-        st.page_link("main.py", label="Go to the Home page")
         st.stop()
     st.sidebar.write(f"Logged in as **{st.session_state['username']}** ({st.session_state['role']})")
 
 
 def require_role(*roles):
-    """Stop the page unless the logged-in user has one of these roles."""
+    """Stop the page unless the logged-in user has one of these roles (second check after the menu)."""
     require_login()
     if st.session_state["role"] not in roles:
         st.error(f"This page is only for: {', '.join(roles)}.")

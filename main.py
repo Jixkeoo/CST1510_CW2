@@ -1,5 +1,5 @@
 """
-main.py - Week 11: the home page. Register and log in here.
+main.py - the entry point. It builds the menu: Manage and Users only appear for the roles allowed to use them.
 
 Run it:  streamlit run main.py
 """
@@ -11,73 +11,38 @@ import streamlit as st
 from app_model.db import connect_database
 from app_model.records import RecordStore
 from app_model.schema import create_user_table
-from app_model.session import init_session, log_in, log_out
-from app_model.users import UserManager
+from app_model.session import init_session, log_out, refresh_role
 
 st.set_page_config(page_title="CST1510 Data App", layout="wide")
 init_session()
 
+# ---- the database --------------------------------------------------------------
 conn = connect_database()
 create_user_table(conn)
-users = UserManager(conn)
-
 # On Streamlit Cloud there is no app.db (it is in .gitignore), so build the records table from raw.csv once.
 store = RecordStore(conn)
 if not store.table_exists():
     store.load_csv(Path(__file__).parent / "DATA" / "raw.csv")
-
-
-def admin_name():
-    """The username that becomes admin, set as ADMIN_USERNAME in the secrets ("" if none)."""
-    try:
-        return st.secrets.get("ADMIN_USERNAME", "")
-    except Exception:          # no secrets file
-        return ""
-
-
-st.title("CST1510 Data App")
-
-if st.session_state["logged_in"]:
-    st.success(f"You are logged in as {st.session_state['username']}.")
-    st.write("Use the menu on the left: **Data**, **Dashboard**, **Ask AI**, "
-             "**Manage** (editors and admins) and **Users** (admins).")
-    if st.button("Log out"):
-        log_out()
-        st.rerun()
-else:
-    login_tab, register_tab = st.tabs(["Log in", "Register"])
-
-    with login_tab:
-        with st.form("login_form"):
-            username = st.text_input("Username")
-            password = st.text_input("Password", type="password")
-            submitted = st.form_submit_button("Log in")
-        if submitted:
-            ok, message = users.login(username, password)
-            if ok:
-                user = users.get(username.strip())
-                if user[1].lower() == admin_name().lower() and user[3] != "admin":
-                    users.update_role(user[1], "admin")        # the admin named in the secrets
-                    user = users.get(user[1])
-                log_in(user[1], user[3])          # the username and role stored in the database
-                st.rerun()
-            else:
-                st.error(message)
-
-    with register_tab:
-        with st.form("register_form"):
-            new_name = st.text_input("Choose a username")
-            new_password = st.text_input("Choose a password (8+ characters)", type="password")
-            confirm = st.text_input("Confirm password", type="password")
-            registered = st.form_submit_button("Register")
-        if registered:
-            if new_password != confirm:
-                st.error("The two passwords do not match.")
-            else:
-                ok, message = users.register(new_name, new_password)
-                if ok:
-                    st.success(message)
-                else:
-                    st.error(message)
-
 conn.close()
+
+# ---- who is logged in, with which role (read again from the database every time) ----
+if st.session_state["logged_in"] and not refresh_role():
+    log_out()                          # the account was deleted by an admin
+
+role = st.session_state["role"]
+
+# ---- the menu ------------------------------------------------------------------
+home = st.Page("home.py", title="Home", icon=":material/home:", default=True)
+data = st.Page("pages/1_Data.py", title="Data", icon=":material/table:", url_path="data")
+dashboard = st.Page("pages/2_Dashboard.py", title="Dashboard", icon=":material/bar_chart:", url_path="dashboard")
+manage = st.Page("pages/3_Manage.py", title="Manage", icon=":material/edit:", url_path="manage")
+ask_ai = st.Page("pages/4_Ask_AI.py", title="Ask AI", icon=":material/chat:", url_path="ask-ai")
+users_page = st.Page("pages/5_Users.py", title="Users", icon=":material/group:", url_path="users")
+
+pages = [home, data, dashboard, ask_ai]          # always in the menu (they still ask you to log in)
+if role in ("editor", "admin"):
+    pages.append(manage)                         # only editors and admins see Manage
+if role == "admin":
+    pages.append(users_page)                     # only admins see Users
+
+st.navigation(pages).run()             # a page that is not in the list cannot be opened, even by its URL
