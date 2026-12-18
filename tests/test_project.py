@@ -8,9 +8,9 @@ import pandas as pd
 
 from app_model.ai import ask_ai, build_data_summary
 from app_model.db import connect_database
-from app_model.records import add_record, count_records, delete_record, get_all_records, search_records, update_record
+from app_model.records import RecordStore
 from app_model.schema import create_user_table
-from app_model.users import get_user, login_user, register_user
+from app_model.users import UserManager
 
 
 def make_db(tmp_path):
@@ -20,59 +20,63 @@ def make_db(tmp_path):
     return conn
 
 
+def make_users(tmp_path):
+    return UserManager(make_db(tmp_path))
+
+
 def make_records(tmp_path):
     conn = make_db(tmp_path)
     pd.DataFrame({"name": ["a", "b"], "score": [1.0, 2.0]}).to_sql("records", conn, index=False)
-    return conn
+    return RecordStore(conn)
 
 
 # ---- users ---------------------------------------------------------------------
 
 def test_register_then_login(tmp_path):
-    conn = make_db(tmp_path)
-    assert register_user(conn, "anna", "longenough1")[0] is True
-    assert login_user(conn, "anna", "longenough1")[0] is True
+    users = make_users(tmp_path)
+    assert users.register("anna", "longenough1")[0] is True
+    assert users.login("anna", "longenough1")[0] is True
 
 
 def test_wrong_password_is_refused(tmp_path):
-    conn = make_db(tmp_path)
-    register_user(conn, "anna", "longenough1")
-    assert login_user(conn, "anna", "not-the-password")[0] is False
+    users = make_users(tmp_path)
+    users.register("anna", "longenough1")
+    assert users.login("anna", "not-the-password")[0] is False
 
 
 def test_duplicate_username_is_refused(tmp_path):
-    conn = make_db(tmp_path)
-    register_user(conn, "anna", "longenough1")
-    assert register_user(conn, "ANNA", "longenough1")[0] is False
+    users = make_users(tmp_path)
+    users.register("anna", "longenough1")
+    assert users.register("ANNA", "longenough1")[0] is False
 
 
 def test_password_is_not_stored_as_plain_text(tmp_path):
-    conn = make_db(tmp_path)
-    register_user(conn, "anna", "longenough1")
-    assert "longenough1" not in get_user(conn, "anna")[2]
+    users = make_users(tmp_path)
+    users.register("anna", "longenough1")
+    assert "longenough1" not in users.get("anna")[2]
 
 
 # ---- data ----------------------------------------------------------------------
 
 def test_add_update_delete(tmp_path):
-    conn = make_records(tmp_path)
-    add_record(conn, {"name": "c", "score": 3.0})
-    assert count_records(conn) == 3
-    update_record(conn, 1, "score", 9.0)
-    assert get_all_records(conn).iloc[0]["score"] == 9.0
-    delete_record(conn, 1)
-    assert count_records(conn) == 2
+    store = make_records(tmp_path)
+    store.add({"name": "c", "score": 3.0})
+    assert store.count() == 3
+    store.update(1, "score", 9.0)
+    assert store.get_all().iloc[0]["score"] == 9.0
+    store.delete(1)
+    assert store.count() == 2
 
 
 def test_search_finds_a_known_row(tmp_path):
-    conn = make_records(tmp_path)
-    assert len(search_records(conn, "name", "a")) == 1
+    store = make_records(tmp_path)
+    assert len(store.search("name", "a")) == 1
 
 
 def test_unknown_column_is_blocked(tmp_path):
-    conn = make_records(tmp_path)
+    store = make_records(tmp_path)
     try:
-        search_records(conn, "score; DROP TABLE records", "x")
+        store.search("score; DROP TABLE records", "x")
         assert False, "should have raised an error"
     except ValueError:
         pass
