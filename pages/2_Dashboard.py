@@ -28,7 +28,9 @@ if df.empty:
 text_columns = list(df.select_dtypes(exclude="number").columns)
 number_columns = [c for c in df.select_dtypes("number").columns if c != "row_id"]
 
-category = st.sidebar.selectbox("Group by (text column)", text_columns)
+# a column where every row has its own value (like country) makes groups of 1 row: not useful to group by
+group_columns = [c for c in text_columns if df[c].nunique() < len(df)] or text_columns
+category = st.sidebar.selectbox("Group by (text column)", group_columns)
 value = st.sidebar.selectbox("Measure (number column)", number_columns)
 
 # filter
