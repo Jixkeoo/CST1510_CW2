@@ -4,6 +4,7 @@ users.py - Week 10: everything about users, now stored in the database.
 register and login keep the Week 9 shape: they return (True or False, message).
 """
 
+import re
 import sqlite3
 
 import bcrypt
@@ -13,6 +14,8 @@ class UserManager:
     """Registers, finds and logs in the users stored in the 'users' table."""
 
     MIN_PASSWORD_LENGTH = 8
+    MAX_USERNAME_LENGTH = 30
+    USERNAME_PATTERN = re.compile(r"[A-Za-z0-9_]+")      # letters, digits and _ only
 
     def __init__(self, conn):
         self.conn = conn
@@ -75,6 +78,10 @@ class UserManager:
         username = username.strip()
         if username == "":
             return False, "Username cannot be empty."
+        if len(username) > self.MAX_USERNAME_LENGTH:
+            return False, f"Username must be at most {self.MAX_USERNAME_LENGTH} characters."
+        if not self.USERNAME_PATTERN.fullmatch(username):
+            return False, "Username can only contain letters, digits and _."
         if len(password) < self.MIN_PASSWORD_LENGTH:
             return False, f"Password must be at least {self.MIN_PASSWORD_LENGTH} characters."
         try:

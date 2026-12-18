@@ -13,8 +13,13 @@ require_login()
 
 st.title("Dashboard")
 conn = connect_database()
-df = RecordStore(conn).get_all()
-conn.close()
+try:
+    df = RecordStore(conn).get_all()
+except Exception:          # the records table does not exist yet
+    st.info("The database has no data yet. Run `python load_data.py` in the terminal first.")
+    st.stop()
+finally:
+    conn.close()
 
 if df.empty:
     st.info("The database is empty. Run `python load_data.py` in the terminal first.")

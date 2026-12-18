@@ -7,7 +7,7 @@ Made for CST1510 (Coursework 2).
 **Data:** COVID-19 totals by country from the disease.sh API, https://disease.sh/v3/covid-19/countries
 (about 230 countries; columns: country, continent, cases, deaths, recovered, tests, population, active).
 
-**Live app:** <your Streamlit Community Cloud link>
+**Live app:** https://cst1510cw2-wxgtdoxt6ideth5wzruxf7.streamlit.app/
 
 ## Run it locally
 

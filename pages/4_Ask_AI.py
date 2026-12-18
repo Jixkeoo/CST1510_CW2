@@ -40,8 +40,13 @@ if not api_key:
     st.stop()
 
 conn = connect_database()
-df = RecordStore(conn).get_all()
-conn.close()
+try:
+    df = RecordStore(conn).get_all()
+except Exception:          # the records table does not exist yet
+    st.info("The database has no data yet. Run `python load_data.py` first.")
+    st.stop()
+finally:
+    conn.close()
 if df.empty:
     st.info("The database is empty. Run `python load_data.py` first.")
     st.stop()
@@ -53,8 +58,12 @@ for message in st.session_state["chat"]:
     with st.chat_message(message["role"]):
         st.write(message["content"])
 
-question = st.chat_input("Ask a question about the data")
-if question:
+MAX_QUESTION_LENGTH = 500
+
+question = st.chat_input("Ask a question about the data", max_chars=MAX_QUESTION_LENGTH)
+if question is not None and question.strip() == "":
+    st.warning("Please type a question.")
+elif question:
     with st.chat_message("user"):
         st.write(question)
     with st.spinner("Thinking..."):
