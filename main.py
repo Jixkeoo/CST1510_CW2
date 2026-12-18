@@ -4,18 +4,27 @@ main.py - Week 11: the home page. Register and log in here.
 Run it:  streamlit run main.py
 """
 
+from pathlib import Path
+
 import streamlit as st
 
 from app_model.db import connect_database
+from app_model.records import RecordStore
 from app_model.schema import create_user_table
 from app_model.session import init_session, log_in, log_out
-from app_model.users import get_user, login_user, register_user
+from app_model.users import UserManager
 
 st.set_page_config(page_title="CST1510 Data App", layout="wide")
 init_session()
 
 conn = connect_database()
 create_user_table(conn)
+users = UserManager(conn)
+
+# On Streamlit Cloud there is no app.db (it is in .gitignore), so build the records table from raw.csv once.
+store = RecordStore(conn)
+if not store.table_exists():
+    store.load_csv(Path(__file__).parent / "DATA" / "raw.csv")
 
 st.title("CST1510 Data App")
 
@@ -34,9 +43,9 @@ else:
             password = st.text_input("Password", type="password")
             submitted = st.form_submit_button("Log in")
         if submitted:
-            ok, message = login_user(conn, username, password)
+            ok, message = users.login(username, password)
             if ok:
-                user = get_user(conn, username.strip())
+                user = users.get(username.strip())
                 log_in(user[1], user[3])          # the username and role stored in the database
                 st.rerun()
             else:
@@ -52,7 +61,7 @@ else:
             if new_password != confirm:
                 st.error("The two passwords do not match.")
             else:
-                ok, message = register_user(conn, new_name, new_password)
+                ok, message = users.register(new_name, new_password)
                 if ok:
                     st.success(message)
                 else:
